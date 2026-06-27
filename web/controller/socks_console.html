@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SOCKS5 企业控制台</title>
+<style>
+:root{color-scheme:dark;--bg:#0f172a;--card:#111827;--muted:#94a3b8;--text:#e5e7eb;--line:#243044;--good:#22c55e;--bad:#ef4444;--warn:#f59e0b;--brand:#38bdf8}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0f172a,#111827);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,"Microsoft YaHei",sans-serif}.wrap{max-width:1240px;margin:0 auto;padding:28px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:22px}.title h1{font-size:28px;margin:0 0 6px}.title p{margin:0;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}.card{background:rgba(17,24,39,.82);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.25)}.metric b{font-size:26px}.metric span{display:block;color:var(--muted);font-size:13px;margin-top:5px}.row{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}.full{grid-column:1/-1}.btn{border:0;border-radius:10px;background:#263244;color:#fff;padding:10px 13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.btn:hover{filter:brightness(1.12)}.btn.primary{background:#0284c7}.btn.good{background:#16a34a}.btn.bad{background:#dc2626}.btn.warn{background:#d97706}input,select{width:100%;background:#0b1220;border:1px solid #334155;color:#e5e7eb;border-radius:10px;padding:10px;margin:5px 0 10px}label{font-size:12px;color:var(--muted)}table{width:100%;border-collapse:collapse}th,td{padding:11px;border-bottom:1px solid var(--line);font-size:14px;text-align:left}th{color:#93c5fd;font-weight:700}.pill{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:4px 9px;font-size:12px}.on{background:rgba(34,197,94,.15);color:#86efac}.off{background:rgba(239,68,68,.15);color:#fca5a5}.muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.forms{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.forms .btnbox{display:flex;align-items:end}.mapping{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px;align-items:end}.code{white-space:pre-wrap;word-break:break-word;background:#020617;border:1px solid #233047;border-radius:12px;padding:12px;max-height:300px;overflow:auto;color:#bfdbfe}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.row,.forms,.mapping{grid-template-columns:1fr}.top{display:block}.top .actions{margin-top:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title"><h1>SOCKS5 企业控制台</h1><p>Web 控制面板 + SOCKS 状态监控 + email 自动分流映射</p></div>
+    <div class="actions"><a class="btn" href="{{BASE_PATH}}panel/">返回面板</a><button class="btn primary" onclick="refresh()">刷新</button><button class="btn good" onclick="checkAll()">立即检测</button><button class="btn warn" onclick="exportXray()">导出 Xray 片段</button></div>
+  </div>
+
+  <div class="grid">
+    <div class="card metric"><b id="mTotal">0</b><span>节点总数</span></div>
+    <div class="card metric"><b id="mEnabled">0</b><span>启用节点</span></div>
+    <div class="card metric"><b id="mOnline">0</b><span>在线节点</span></div>
+    <div class="card metric"><b id="mOffline">0</b><span>离线节点</span></div>
+    <div class="card metric"><b id="mBest">-</b><span>最佳延迟</span></div>
+  </div>
+
+  <div class="card full" style="margin-bottom:16px">
+    <h3>添加 / 更新 SOCKS5 节点</h3>
+    <div class="forms">
+      <div><label>Tag（建议 ip-88.151.58.168）</label><input id="tag" placeholder="ip-88.151.58.168"></div>
+      <div><label>地址</label><input id="address" placeholder="88.151.58.168"></div>
+      <div><label>端口</label><input id="port" type="number" placeholder="12324"></div>
+      <div><label>用户名</label><input id="user" placeholder="可为空"></div>
+      <div><label>密码</label><input id="pass" placeholder="可为空"></div>
+      <div class="btnbox"><button class="btn primary" onclick="saveNode()">保存节点</button></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card"><h3>SOCKS 节点状态</h3><table><thead><tr><th>Tag</th><th>地址</th><th>状态</th><th>延迟</th><th>失败</th><th>操作</th></tr></thead><tbody id="nodes"></tbody></table></div>
+    <div class="card"><h3>Email → SOCKS 分流</h3><div class="mapping"><div><label>Email</label><input id="email" placeholder="ip-88.151.58.168"></div><div><label>出口 Tag</label><select id="mapTag"></select></div><div><label>Fallback</label><input id="fallback" value="direct"></div><button class="btn primary" onclick="saveMapping()">绑定</button></div><table><thead><tr><th>Email</th><th>出口</th><th>Fallback</th><th>操作</th></tr></thead><tbody id="maps"></tbody></table></div>
+  </div>
+
+  <div class="card full" style="margin-top:16px"><h3>导出配置片段</h3><div id="snippet" class="code muted">点击“导出 Xray 片段”生成 outbounds 与 routing rules。</div></div>
+</div>
+<script nonce="{{NONCE}}">
+const BASE={{BASE_JSON}};const CSRF={{CSRF_JSON}};const API=BASE+'/panel/socks/api';
+const q=id=>document.getElementById(id);
+async function req(path,opt={}){opt.headers=Object.assign({'Content-Type':'application/json','X-CSRF-Token':CSRF},opt.headers||{});const r=await fetch(API+path,opt);const j=await r.json().catch(()=>({success:false,msg:'响应解析失败'}));if(j.success===false)throw new Error(j.msg||'请求失败');return j.obj??j;}
+function esc(v){return String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));}
+async function refresh(){try{const s=await req('/snapshot');render(s)}catch(e){alert(e.message)}}
+function render(s){q('mTotal').textContent=s.summary.total;q('mEnabled').textContent=s.summary.enabled;q('mOnline').textContent=s.summary.online;q('mOffline').textContent=s.summary.offline;q('mBest').textContent=s.summary.best_delay>=0?s.summary.best_delay+'ms':'-';q('nodes').innerHTML=(s.nodes||[]).map(n=>`<tr><td>${esc(n.tag)}</td><td>${esc(n.address)}:${esc(n.port)}</td><td><span class="pill ${n.alive?'on':'off'}">${n.alive?'在线':'离线'}</span></td><td>${n.latency_ms>=0?n.latency_ms+'ms':'-'}</td><td>${esc(n.fail_count)}</td><td><button class="btn" onclick="fillNode('${esc(n.tag)}','${esc(n.address)}','${esc(n.port)}','${esc(n.user||'')}','${esc(n.pass||'')}')">编辑</button> <button class="btn bad" onclick="removeNode('${esc(n.tag)}')">删除</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">暂无节点</td></tr>';q('mapTag').innerHTML=(s.nodes||[]).map(n=>`<option value="${esc(n.tag)}">${esc(n.tag)}</option>`).join('');q('maps').innerHTML=(s.mappings||[]).map(m=>`<tr><td>${esc(m.email)}</td><td>${esc(m.outbound_tag)}</td><td>${esc(m.fallback||'direct')}</td><td><button class="btn bad" onclick="removeMapping('${esc(m.email)}')">删除</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">暂无映射</td></tr>';}
+function fillNode(tag,address,port,user,pass){q('tag').value=tag;q('address').value=address;q('port').value=port;q('user').value=user;q('pass').value=pass;}
+async function saveNode(){await req('/node',{method:'POST',body:JSON.stringify({tag:q('tag').value,address:q('address').value,port:Number(q('port').value),user:q('user').value,pass:q('pass').value,enabled:true})});await refresh();}
+async function removeNode(tag){if(confirm('删除节点 '+tag+' ?')){await req('/node/remove',{method:'POST',body:JSON.stringify({tag})});await refresh();}}
+async function saveMapping(){await req('/mapping',{method:'POST',body:JSON.stringify({email:q('email').value,outbound_tag:q('mapTag').value,fallback:q('fallback').value})});await refresh();}
+async function removeMapping(email){await req('/mapping/remove',{method:'POST',body:JSON.stringify({email})});await refresh();}
+async function checkAll(){const s=await req('/check');render(s)}
+async function exportXray(){const s=await req('/export-xray');q('snippet').textContent=JSON.stringify(s,null,2)}
+refresh();setInterval(refresh,5000);
+</script>
+</body></html>
